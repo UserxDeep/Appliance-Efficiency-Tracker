@@ -1,49 +1,52 @@
 # Appliance-Efficiency-Tracker
 
-[cite_start]A full-stack energy estimation and comparative analysis tool developed during my Summer Internship 2025 at **Assam Power Distribution Corporation Limited (APDCL)**
+A full-stack energy estimation and comparative analysis tool developed during my Summer Internship 2025 at **Assam Power Distribution Corporation Limited (APDCL)**.
 
 ## 📋 Project Overview
-[cite_start]The **Appliance-Efficiency-Tracker** is designed to demystify electricity consumption for residential consumers[cite: 115, 118]. [cite_start]It provides an intuitive interface for users to calculate estimated monthly costs and compare the long-term financial benefits of high-efficiency appliances (3-star to 5-star).
+The **Appliance-Efficiency-Tracker** is designed to demystify electricity consumption for residential consumers. It provides an intuitive interface for users to calculate estimated monthly costs and compare the financial benefits of high-efficiency appliances across 3-star, 4-star, and 5-star ratings.
 
 ### Key Features
-* [cite_start]**Dynamic Appliance Selection**: Fetches a real-time list of household electronics directly from a SQLite database.
-* [cite_start]**Efficiency Comparison**: Simultaneous calculation of 3-Star, 4-Star, and 5-Star ratings to showcase potential savings.
-* [cite_start]**Interactive Data Visualization**: Real-time bar charts using **Chart.js** to compare consumption metrics and charges.
-* [cite_start]**Bill Summarization**: Users can aggregate multiple appliances into a consolidated bill summary with a "Clear" and "Remove" functionality.
-* [cite_start]**PDF Receipt Generation**: On-the-fly generation of downloadable receipts using **jsPDF**, including custom font support for currency symbols.
+* **Dynamic Appliance Selection**: Fetches a real-time list of household electronics directly from a SQLite database.
+* **Efficiency Comparison**: Simultaneous calculation of multiple star ratings to showcase potential savings.
+* **Interactive Data Visualization**: Integrated bar charts for comparing consumption metrics and charges.
+* **Bill Summarization**: Ability to aggregate multiple appliances into a consolidated bill summary.
+* **PDF Receipt Generation**: On-the-fly generation of downloadable receipts for user records.
 
 ---
 
 ## 🏗️ Technical Architecture
-[cite_start]The application is built using a client-server architecture to ensure high performance and responsiveness.
+The application follows a robust client-server model to ensure high performance and responsiveness.
+
+
 
 ### Backend (Python & Flask)
-* [cite_start]Handles RESTful API requests for appliance data and energy rates.
-* [cite_start]Manages database connections and serves the dynamic frontend templates.
+* Defines routes for the web application and serves JSON-based API endpoints.
+* Handles data retrieval logic and server-side computations.
 
 ### Database (SQLite 3)
-* [cite_start]**`appliance_master`**: Stores names and baseline consumption data.
-* **`appliance_rating`**: Maps appliances to specific kWh consumption based on star ratings.
-* **`energy_charges`**: Stores current tariff rates for different efficiency categories.
+* **Appliance Master**: Stores unique appliance names and baseline energy values.
+* **Appliance Rating**: Links specific star ratings to their respective energy consumption (kWh).
+* **Energy Charges**: Manages the cost per unit (Rupees) for different efficiency categories.
 
 ### Frontend (Modern Web Stack)
-* **Tailwind CSS**: Used for a utility-first, mobile-responsive user interface.
-* [cite_start]**JavaScript (ES6)**: Manages asynchronous `fetch` calls to the Flask API and handles client-side state for the bill summary.
+* **Tailwind CSS**: A utility-first CSS framework used for a responsive and clean user interface.
+* **JavaScript (ES6)**: Manages asynchronous API calls and real-time UI updates without page reloads.
+* **Chart.js**: Provides interactive graphical representations of consumption data.
 
 ---
 
 ## 🚀 Project Outcomes
-[cite_start]This internship project served as a comprehensive bridge between academic theory and industry application.
+This project successfully bridged the gap between academic theory and practical utility in a professional setting.
 
 ### Technical Skills Gained
-* **Full-Stack Development**: Mastered the integration of a Python-based backend with a dynamic JavaScript frontend.
-* [cite_start]**Database Management**: Learned to design normalized relational schemas and write efficient SQL queries for real-time data retrieval.
-* [cite_start]**API Management**: Gained experience in creating JSON-based API endpoints to update UI components without full page reloads.
-* **Third-Party Integration**: Successfully incorporated external libraries like Chart.js and jsPDF for advanced functionality.
+* **Full-Stack Development**: Mastered the integration of a Python backend with a dynamic, interactive frontend.
+* **Database Management**: Developed proficiency in relational database design, schema normalization, and SQL optimization.
+* **API Development**: Gained hands-on experience creating RESTful endpoints to serve dynamic content.
+* **Problem Solving**: Resolved technical challenges related to character encoding in PDF generation and real-time state management.
 
 ### Professional Skills Gained
-* [cite_start]**Problem-Solving**: Encountered and resolved various technical challenges, such as handling non-standard characters in PDF generation.
-* [cite_start]**Self-Learning**: Independently researched solutions for dynamic UI updates and specialized encoding methods.
-* **Attention to Detail**: Ensured high accuracy in energy calculations and final data presentation.
+* **End-to-End Project Ownership**: Managed the lifecycle from initial problem statement and data collection to final implementation.
+* **Technical Documentation**: Produced a comprehensive technical report and maintainable codebase.
+* **Attention to Detail**: Ensured accuracy in energy consumption data and complex bill calculations.
 
 ---
