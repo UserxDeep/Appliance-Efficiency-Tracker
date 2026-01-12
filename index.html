@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Energy Usage Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        body { background: linear-gradient(to bottom, #e0f2fe, #bfdbfe); min-height: 100vh; }
+        .table-container { overflow-x: auto; max-width: 100%; }
+        #chartSection { max-width: 800px; margin: 0 auto; }
+    </style>
+</head>
+<body class="font-sans text-gray-800">
+    <div class="container mx-auto p-6">
+        <h1 class="text-4xl font-bold text-center text-blue-800 mb-8">Energy Usage Calculator</h1>
+
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8 max-w-lg mx-auto">
+            <h2 class="text-2xl font-semibold text-blue-600 mb-4">Select Appliance</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Appliance:</label>
+                    <select id="applianceSelect" onchange="resetCalculationSection()" class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                        <option value="">-- Select Appliance --</option>
+                        {% for a in appliances %}
+                        <option value="{{ a.appliance_id }}">{{ a.appliance_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Quantity:</label>
+                    <input id="quantityInput" type="number" min="1" value="1" class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                </div>
+                <div class="flex space-x-2">
+                    <div class="relative flex-1">
+                        <button onclick="toggleCalculateMenu()" class="w-full bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">Calculate</button>
+                        <div id="calculateMenu" class="hidden absolute top-full left-0 w-full bg-white border border-gray-200 rounded-md shadow-lg z-10 mt-1 p-2">
+                            <label class="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                <input type="checkbox" class="star-checkbox form-checkbox text-blue-600" value="3-Star"> <span>3-Star</span>
+                            </label>
+                            <label class="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                <input type="checkbox" class="star-checkbox form-checkbox text-blue-600" value="4-Star"> <span>4-Star</span>
+                            </label>
+                            <label class="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer">
+                                <input type="checkbox" class="star-checkbox form-checkbox text-blue-600" value="5-Star"> <span>5-Star</span>
+                            </label>
+                            <button onclick="calculateSelected()" class="w-full bg-blue-600 text-white px-2 py-1 rounded mt-2 hover:bg-blue-700">Show</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="billCalculationSection" class="hidden mb-12">
+            <div class="flex flex-col lg:flex-row gap-6">
+                <div class="flex-1">
+                    <div class="flex flex-wrap justify-center gap-6">
+                    {% for star in ['3-Star', '4-Star', '5-Star'] %}
+                    <div id="card-{{ star }}" class="bg-white rounded-lg shadow-lg p-6 w-full md:w-80 flex-grow max-w-sm">
+                        <h2 id="cardTitle-{{ star }}" class="text-xl font-semibold text-blue-600 mb-4">{{ star }}</h2>
+                        <input type="hidden" id="appNameInput-{{ star }}">
+                        <div class="space-y-2 text-sm">
+                            <p>Consumption (kWh): <input id="consumptionDisplay-{{ star }}" class="w-full bg-gray-100 p-1" readonly></p>
+                            <p>Total kWh: <input id="totalConsumption-{{ star }}" class="w-full bg-gray-100 p-1" readonly></p>
+                            <p>Rate (₹): <input id="rateDisplay-{{ star }}" class="w-full bg-gray-100 p-1" readonly></p>
+                            <p class="font-bold">Total Charge: <input id="totalCharge-{{ star }}" class="w-full bg-blue-50 p-1" readonly></p>
+                            <button onclick="addAppliance('{{ star }}')" class="bg-green-600 text-white px-4 py-2 rounded-md w-full mt-2">Add to Bill</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    </div>
+                    <div class="flex justify-center mt-6">
+                        <button onclick="showBarGraph()" class="bg-purple-600 text-white px-6 py-2 rounded-md hover:bg-purple-700">Show Comparison Graph</button>
+                    </div>
+                </div>
+                <div id="chartSection" class="hidden w-full lg:w-5/12 bg-white p-6 rounded-lg shadow-lg self-start relative">
+                    <div class="absolute top-4 right-4">
+                        <select id="chartMetricSelector" onchange="updateInlineChart()" class="p-1 border border-gray-300 rounded text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="totalCharge">Total Charge</option>
+                            <option value="totalConsumption">Total kWh</option>
+                            <option value="rate">Rate</option>
+                            <option value="consumption">Consumption</option>
+                        </select>
+                    </div>
+                    <h2 id="chartTitle" class="text-xl font-semibold text-center mb-4"></h2>
+                    <canvas id="energyChart"></canvas>
+                    <div class="mt-4 flex justify-center space-x-4 text-sm">
+                        <div class="flex items-center"><span class="w-4 h-4 inline-block mr-1 border" style="background-color: rgba(255, 99, 132, 0.2); border-color: rgba(255, 99, 132, 1);"></span> 3-Star</div>
+                        <div class="flex items-center"><span class="w-4 h-4 inline-block mr-1 border" style="background-color: rgba(54, 162, 235, 0.2); border-color: rgba(54, 162, 235, 1);"></span> 4-Star</div>
+                        <div class="flex items-center"><span class="w-4 h-4 inline-block mr-1 border" style="background-color: rgba(255, 206, 86, 0.2); border-color: rgba(255, 206, 86, 1);"></span> 5-Star</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="billSummarySection" class="bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-2xl font-semibold text-blue-600 mb-4">Bill Summary</h2>
+            <div class="table-container">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-100">
+                            <th class="p-2 border">Selected Appliances</th>
+                            <th class="p-2 border">Selected Stars</th>
+                            <th class="p-2 border">Qty</th>
+                            <th class="p-2 border">Total kWh</th>
+                            <th class="p-2 border">Rate</th>
+                            <th class="p-2 border">Cost</th>
+                            <th class="p-2 border">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="billTableBody"></tbody>
+                    <tfoot>
+                        <tr class="font-bold bg-gray-50">
+                            <td colspan="2" class="p-2 border text-right">Grand Total:</td>
+                            <td id="totalQuantity" class="p-2 border">0</td>
+                            <td id="totalkWh" class="p-2 border">0.00</td>
+                            <td class="p-2 border"></td>
+                            <td id="totalCost" class="p-2 border">₹0.00</td>
+                            <td class="p-2 border"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <div class="mt-6 flex space-x-4">
+                <button onclick="clearTable()" class="bg-red-600 text-white px-6 py-2 rounded-md">Clear All</button>
+                <button onclick="downloadReceipt()" class="bg-green-700 text-white px-6 py-2 rounded-md">Download Receipt</button>
+                <button onclick="navigateToBargraph()" class="bg-indigo-600 text-white px-6 py-2 rounded-md">Bill Summary Graph</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let billData = JSON.parse(localStorage.getItem('billData')) || [];
+        let energyChart = null;
+
+        function resetCalculationSection() {
+            document.getElementById('billCalculationSection').classList.add('hidden');
+            document.getElementById('chartSection').classList.add('hidden');
+            ['3-Star', '4-Star', '5-Star'].forEach(star => {
+                document.getElementById(`consumptionDisplay-${star}`).value = '';
+                document.getElementById(`totalConsumption-${star}`).value = '';
+                document.getElementById(`rateDisplay-${star}`).value = '';
+                document.getElementById(`totalCharge-${star}`).value = '';
+            });
+        }
+
+        function toggleCalculateMenu() {
+            document.getElementById('calculateMenu').classList.toggle('hidden');
+        }
+
+        function calculateSelected() {
+            const checkboxes = document.querySelectorAll('.star-checkbox:checked');
+            const selected = Array.from(checkboxes).map(cb => cb.value);
+            
+            if (selected.length === 0) {
+                alert("Please select at least one rating option.");
+                return;
+            }
+            calculateRatings(selected);
+        }
+
+        async function calculateRatings(starsToProcess) {
+            document.getElementById('calculateMenu').classList.add('hidden');
+            const appId = document.getElementById('applianceSelect').value;
+            const appName = document.getElementById('applianceSelect').options[document.getElementById('applianceSelect').selectedIndex].text;
+            const qty = parseInt(document.getElementById('quantityInput').value) || 1;
+            if (!appId) return alert("Select an appliance first.");
+
+            document.getElementById('billCalculationSection').classList.remove('hidden');
+            document.getElementById('billCalculationSection').scrollIntoView({ behavior: 'smooth' });
+            
+            // Hide all cards initially
+            ['3-Star', '4-Star', '5-Star'].forEach(star => {
+                document.getElementById(`card-${star}`).classList.add('hidden');
+            });
+
+            const response = await fetch(`/get_ratings/${appId}`);
+            const ratings = await response.json();
+
+            for (const star of starsToProcess) {
+                document.getElementById(`card-${star}`).classList.remove('hidden');
+                const rData = ratings.find(r => r.rating === star);
+                const rateRes = await fetch(`/get_rate/${star}`);
+                const rateData = await rateRes.json();
+
+                const consumption = rData ? rData.energy_consumption : 0;
+                const unitRate = rateData.rate_per_unit;
+                const totalKwh = (consumption * qty).toFixed(2);
+                const totalCharge = (totalKwh * unitRate).toFixed(2);
+
+                document.getElementById(`consumptionDisplay-${star}`).value = consumption;
+                document.getElementById(`totalConsumption-${star}`).value = totalKwh;
+                document.getElementById(`rateDisplay-${star}`).value = unitRate;
+                document.getElementById(`totalCharge-${star}`).value = `₹${totalCharge}`;
+                document.getElementById(`cardTitle-${star}`).innerText = `${appName} - ${star}`;
+                document.getElementById(`appNameInput-${star}`).value = appName;
+            }
+        }
+
+        function addAppliance(star) {
+            const name = document.getElementById(`appNameInput-${star}`).value;
+            const qty = parseInt(document.getElementById('quantityInput').value);
+            const kwh = document.getElementById(`totalConsumption-${star}`).value;
+            const rate = document.getElementById(`rateDisplay-${star}`).value;
+            const cost = document.getElementById(`totalCharge-${star}`).value.replace('₹', '');
+
+            billData.push({ name, star, qty, kwh, rate, cost });
+            updateBillTable();
+        }
+
+        function updateBillTable() {
+            const tbody = document.getElementById('billTableBody');
+            tbody.innerHTML = '';
+            let tQty = 0, tKwh = 0, tCost = 0;
+
+            billData.forEach((item, index) => {
+                tQty += item.qty;
+                tKwh += parseFloat(item.kwh);
+                tCost += parseFloat(item.cost);
+                tbody.innerHTML += `<tr class="border-b">
+                    <td class="p-2 border">${item.name}</td><td class="p-2 border">${item.star}</td>
+                    <td class="p-2 border">${item.qty}</td><td class="p-2 border">${item.kwh}</td>
+                    <td class="p-2 border">${item.rate}</td><td class="p-2 border">₹${item.cost}</td>
+                    <td class="p-2 border"><button onclick="removeAppliance(${index})" class="text-red-500">Remove</button></td></tr>`;
+            });
+
+            document.getElementById('totalQuantity').innerText = tQty;
+            document.getElementById('totalkWh').innerText = tKwh.toFixed(2);
+            document.getElementById('totalCost').innerText = `₹${tCost.toFixed(2)}`;
+            localStorage.setItem('billData', JSON.stringify(billData));
+        }
+
+        function removeAppliance(i) { billData.splice(i, 1); updateBillTable(); }
+        function clearTable() { billData = []; updateBillTable(); }
+
+        async function downloadReceipt() {
+            if (billData.length === 0) return alert("No items in bill.");
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text("Energy Usage Receipt - APDCL", 20, 20);
+            const rows = billData.map(i => [i.name, i.star, i.qty, i.kwh, i.rate, i.cost]);
+            doc.autoTable({ head: [['Selected Appliances', 'Selected Stars', 'Qty', 'kWh', 'Rate', 'Cost']], body: rows, startY: 30 });
+            doc.save("Energy_Bill.pdf");
+        }
+
+        function showBarGraph() {
+            document.getElementById('chartSection').classList.remove('hidden');
+            updateInlineChart();
+        }
+
+        function updateInlineChart() {
+            const metric = document.getElementById('chartMetricSelector').value;
+            const labels = ['3-Star', '4-Star', '5-Star'];
+            let labelText = '';
+
+            const dataValues = labels.map(star => {
+                let val = 0;
+                if (metric === 'totalCharge') { val = document.getElementById(`totalCharge-${star}`).value.replace('₹', ''); labelText = 'Total Charge (₹)'; }
+                else if (metric === 'totalConsumption') { val = document.getElementById(`totalConsumption-${star}`).value; labelText = 'Total kWh'; }
+                else if (metric === 'rate') { val = document.getElementById(`rateDisplay-${star}`).value; labelText = 'Rate (₹/Unit)'; }
+                else if (metric === 'consumption') { val = document.getElementById(`consumptionDisplay-${star}`).value; labelText = 'Consumption (kWh)'; }
+                return parseFloat(val) || 0;
+            });
+
+            const chartTitleText = `${labelText} by Rating`;
+            document.getElementById('chartTitle').innerText = chartTitleText;
+
+            if (energyChart) {
+                energyChart.destroy();
+            }
+
+            const ctx = document.getElementById('energyChart').getContext('2d');
+            energyChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: chartTitleText,
+                        data: dataValues,
+                        backgroundColor: ['rgba(255, 99, 132, 0.2)', 'rgba(54, 162, 235, 0.2)', 'rgba(255, 206, 86, 0.2)'],
+                        borderColor: ['rgba(255, 99, 132, 1)', 'rgba(54, 162, 235, 1)', 'rgba(255, 206, 86, 1)'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function navigateToBargraph() {
+            if (billData.length === 0) {
+                alert("Please add items to the bill first.");
+                return;
+            }
+            window.location.href = '/bargraph';
+        }
+
+        // Load existing data on page load
+        if (billData.length > 0) {
+            updateBillTable();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Appliance Graph - APDCL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background: linear-gradient(to bottom, #e0f2fe, #bfdbfe); min-height: 100vh; }
+    </style>
+</head>
+<body class="font-sans text-gray-800 p-6">
+    <div class="max-w-5xl mx-auto bg-white rounded-lg shadow-lg p-6">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-3xl font-bold text-blue-800">Appliance Consumption Comparison</h1>
+            <div class="flex items-center space-x-4">
+                <select id="metricSelect" onchange="updateChart()" class="p-2 border border-gray-300 rounded bg-white shadow-sm text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="cost">Total Charge (₹)</option>
+                    <option value="kwh">Total kWh</option>
+                    <option value="rate">Rate (₹/Unit)</option>
+                    <option value="consumption">Consumption (kWh/Unit)</option>
+                </select>
+                <a href="/" class="text-blue-600 hover:text-blue-800 font-semibold">&larr; Back to Calculator</a>
+            </div>
+        </div>
+
+        <div class="mb-8">
+            <h2 class="text-xl font-semibold text-gray-700 mb-3">Select Equipments to Compare:</h2>
+            <div id="applianceList" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 bg-gray-50 p-4 rounded-lg border">
+                <!-- Checkboxes will be injected here by JS -->
+            </div>
+        </div>
+
+        <div class="relative h-[500px] w-full bg-white p-4 rounded border">
+            <canvas id="comparisonChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        let chartInstance = null;
+
+        // Load data from localStorage
+        const billData = JSON.parse(localStorage.getItem('billData')) || [];
+        const container = document.getElementById('applianceList');
+
+        if (billData.length === 0) {
+            container.innerHTML = '<p class="col-span-full text-center text-gray-500">No items selected in the bill.</p>';
+        } else {
+            billData.forEach((item, index) => {
+                const label = document.createElement('label');
+                label.className = 'flex items-center space-x-3 cursor-pointer hover:bg-gray-100 p-2 rounded transition';
+                
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'appliance-checkbox form-checkbox h-5 w-5 text-blue-600 rounded focus:ring-blue-500';
+                checkbox.value = index; // Store index to retrieve full object later
+                checkbox.setAttribute('data-name', `${item.name} (${item.star})`);
+                checkbox.checked = true;
+                checkbox.onchange = updateChart;
+
+                label.appendChild(checkbox);
+                label.appendChild(document.createTextNode(`${item.name} (${item.star}) - ${item.kwh} kWh`));
+                container.appendChild(label);
+            });
+            updateChart();
+        }
+
+        function updateChart() {
+            const metric = document.getElementById('metricSelect').value;
+            const checkboxes = document.querySelectorAll('.appliance-checkbox:checked');
+            const labels = [];
+            const data = [];
+            let labelText = '';
+
+            if (metric === 'cost') labelText = 'Total Charge (₹)';
+            else if (metric === 'kwh') labelText = 'Total kWh';
+            else if (metric === 'rate') labelText = 'Rate (₹/Unit)';
+            else if (metric === 'consumption') labelText = 'Consumption (kWh/Unit)';
+
+            checkboxes.forEach(cb => {
+                const item = billData[cb.value]; // Retrieve item using index
+                labels.push(cb.getAttribute('data-name'));
+                
+                let val = 0;
+                if (metric === 'cost') val = parseFloat(item.cost);
+                else if (metric === 'kwh') val = parseFloat(item.kwh);
+                else if (metric === 'rate') val = parseFloat(item.rate);
+                else if (metric === 'consumption') val = parseFloat(item.kwh) / item.qty;
+                
+                data.push(val);
+            });
+
+            const ctx = document.getElementById('comparisonChart').getContext('2d');
+
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: labelText,
+                        data: data,
+                        backgroundColor: 'rgba(79, 70, 229, 0.6)', // Indigo-600 with opacity
+                        borderColor: 'rgba(79, 70, 229, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: { display: true, text: labelText }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: true }
+                    }
+                }
+            });
+        }
+
+    </script>
+</body>
+</html>
