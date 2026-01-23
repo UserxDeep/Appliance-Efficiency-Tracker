@@ -1,4 +1,4 @@
-# Appliance-Efficiency-Tracker
+# Appliance Efficiency Tracker
 
 A full-stack energy estimation and comparative analysis tool developed during my Summer Internship 2025 at **Assam Power Distribution Corporation Limited (APDCL)**.
 
